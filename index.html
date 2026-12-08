@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DiffSheet — 100% Offline Excel (.xlsx) &amp; CSV Smart Key-Column Diff Tool</title>
+  <meta name="description" content="Compare two Excel (.xlsx) or CSV spreadsheets 100% locally in your browser with smart Key-Column matching, automatic numeric delta totals, and styled Excel reconciliation reports. Zero cloud uploads. $15 one-time vs $180/yr Diffchecker Pro." />
+  <link rel="canonical" href="https://diffsheet-web.pages.dev/" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="/">
+        <span class="brand-badge">D</span>
+        <span>DiffSheet</span>
+      </a>
+      <div class="nav-actions">
+        <a href="#pricing" style="text-decoration:none;color:var(--text);font-size:13.5px;">Pricing ($15 once)</a>
+        <button type="button" class="pro-pill" id="proBtn">Pro ($15)</button>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="eyebrow">100% LOCAL IN YOUR BROWSER · ZERO CLOUD UPLOADS · EXCEL &amp; CSV</div>
+      <h1>Compare Two Excel or CSV Files in 3 Seconds.<br />Pay Once — Not $180/Year.</h1>
+      <p>Smart <strong>Key-Column matching</strong> (SKU, ID, Email) eliminates shifted-row false positives, calculates net financial/quantity deltas automatically, and exports color-coded 4-sheet Excel reconciliation workbooks — without ever uploading confidential files.</p>
+    </header>
+
+    <section class="workspace">
+      <div class="ws-head">
+        <div>
+          <strong>Offline Spreadsheet Reconciliation Workbench</strong>
+          <span style="color:var(--muted);font-size:12px;margin-left:8px;">Supports multi-sheet .xlsx, .csv &amp; .tsv locally</span>
+        </div>
+        <div class="cfg-group">
+          <button type="button" class="btn btn-sm" id="demoBtn">Load Demo Price Catalog</button>
+          <button type="button" class="btn btn-sm" id="swapBtn">Swap A ↔ B</button>
+        </div>
+      </div>
+
+      <div class="drop-grid">
+        <div class="drop-zone side-a" id="dropA">
+          <div class="dz-top">
+            <span class="dz-label a">FILE A — BASELINE (OLD)</span>
+            <label class="btn btn-sm">
+              Choose .xlsx / .csv
+              <input type="file" id="fileAInput" accept=".xlsx,.csv,.tsv,.txt" class="hidden" />
+            </label>
+          </div>
+          <div class="dz-file" id="fileAName">Drop baseline .xlsx or .csv here...</div>
+          <div class="dz-meta">
+            <span id="fileAMeta">No file loaded</span>
+            <select id="sheetASelect" class="select-in hidden"></select>
+          </div>
+        </div>
+
+        <div class="drop-zone side-b" id="dropB">
+          <div class="dz-top">
+            <span class="dz-label b">FILE B — UPDATED (NEW)</span>
+            <label class="btn btn-sm">
+              Choose .xlsx / .csv
+              <input type="file" id="fileBInput" accept=".xlsx,.csv,.tsv,.txt" class="hidden" />
+            </label>
+          </div>
+          <div class="dz-file" id="fileBName">Drop updated .xlsx or .csv here...</div>
+          <div class="dz-meta">
+            <span id="fileBMeta">No file loaded</span>
+            <select id="sheetBSelect" class="select-in hidden"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-bar">
+        <div class="cfg-group">
+          <label>Match:</label>
+          <select id="matchMode" class="select-in">
+            <option value="key">Smart Key Column (Recommended)</option>
+            <option value="row">Strict Row-by-Row</option>
+          </select>
+          <select id="keyCol1" class="select-in"></select>
+          <select id="keyCol2" class="select-in"></select>
+        </div>
+        <div class="cfg-group">
+          <label class="chk-label"><input type="checkbox" id="trimWsChk" checked /> Trim spaces</label>
+          <label class="chk-label"><input type="checkbox" id="ignoreCaseChk" /> Ignore case</label>
+          <label class="chk-label">
+            ±Tol <span class="pro-tag">PRO</span>
+            <input type="number" id="toleranceInput" class="text-in" value="0" step="0.01" min="0" style="width:68px;" title="Numeric tolerance (e.g. 0.01 ignores rounding pennies)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="banner hidden" id="capBanner">
+        <span id="capText"></span>
+        <button type="button" class="btn btn-sm btn-primary" id="capUnlockBtn">Unlock Unlimited ($15)</button>
+      </div>
+      <div class="banner hidden" id="dupBanner">
+        <span id="dupText"></span>
+      </div>
+
+      <div class="results-pad hidden" id="resultsSection">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-v" id="kMod" style="color:var(--amber)">0</div><div class="kpi-l" id="kModCells">Modified Rows</div></div>
+          <div class="kpi"><div class="kpi-v" id="kAdd" style="color:var(--green)">+0</div><div class="kpi-l">Added Rows (Only in B)</div></div>
+          <div class="kpi"><div class="kpi-v" id="kRem" style="color:var(--rose)">-0</div><div class="kpi-l">Removed Rows (Only in A)</div></div>
+          <div class="kpi"><div class="kpi-v" id="kSame">0</div><div class="kpi-l">Unchanged Rows</div></div>
+        </div>
+
+        <div class="delta-strip hidden" id="deltaStrip"></div>
+
+        <div class="filter-bar">
+          <div class="chip-row">
+            <button type="button" class="chip active" data-fstat="changes" id="chipChanges">Changes</button>
+            <button type="button" class="chip mod" data-fstat="modified" id="chipMod">Modified</button>
+            <button type="button" class="chip add" data-fstat="added" id="chipAdd">Added</button>
+            <button type="button" class="chip rem" data-fstat="removed" id="chipRem">Removed</button>
+            <button type="button" class="chip" data-fstat="all" id="chipAll">All Rows</button>
+            <input type="text" class="text-in" id="searchInput" placeholder="Search key or value..." style="width:190px;" />
+          </div>
+          <div class="cfg-group">
+            <button type="button" class="btn btn-sm" id="copySummaryBtn">Copy Summary</button>
+            <button type="button" class="btn btn-sm btn-primary" id="exportXlsxBtn">Excel Report .xlsx <span class="pro-tag">PRO</span></button>
+            <button type="button" class="btn btn-sm" id="exportHtmlBtn">Audit HTML/PDF <span class="pro-tag">PRO</span></button>
+            <button type="button" class="btn btn-sm" id="exportCsvBtn">Changes .csv <span class="pro-tag">PRO</span></button>
+            <button type="button" class="btn btn-sm" id="exportJsonBtn">.json <span class="pro-tag">PRO</span></button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr id="diffHeadRow"></tr></thead>
+            <tbody id="diffBody"></tbody>
+          </table>
+        </div>
+
+        <div class="pager">
+          <span id="pagerInfo">Page 1 / 1</span>
+          <div class="cfg-group">
+            <button type="button" class="btn btn-sm" id="prevBtn">← Prev</button>
+            <button type="button" class="btn btn-sm" id="nextBtn">Next →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Replace Fragile VLOOKUP Formulas &amp; Risky Cloud Diff Sites</h2>
+      <div class="cards-3">
+        <div class="m-card">
+          <h3>Zero Shifted-Row Noise</h3>
+          <p>Match rows by <code>SKU</code>, <code>Email</code>, <code>Invoice_ID</code>, or a 2-column composite key. Reordered rows, inserted items, and deleted records stay perfectly aligned.</p>
+        </div>
+        <div class="m-card">
+          <h3>Automatic Financial &amp; Stock Deltas</h3>
+          <p>Instantly calculates File A vs File B column sums, net differences, and cell-level percentage changes — ideal for supplier price catalogs, payroll, and inventory audits.</p>
+        </div>
+        <div class="m-card">
+          <h3>100% Private (Payroll &amp; NDA Safe)</h3>
+          <p>Unlike cloud diff tools, DiffSheet parses <code>.xlsx</code> and <code>.csv</code> completely inside your browser memory. Zero files ever touch a server.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing">
+      <h2>Simple Pricing — Cost of 1 Month of Diffchecker, Owned Forever</h2>
+      <div class="pricing-grid">
+        <div class="p-card">
+          <strong style="color:var(--muted);">FREE FOREVER</strong>
+          <div class="p-price">$0</div>
+          <ul class="p-list">
+            <li>✓ Compare multi-sheet <code>.xlsx</code>, <code>.csv</code> &amp; <code>.tsv</code> up to 250 rows</li>
+            <li>✓ Smart 1-Column Key Matching &amp; Row-by-Row Diff</li>
+            <li>✓ Automatic Numeric Column Net Delta Totals</li>
+            <li>✓ Inline Old → New cell diff &amp; % change badges</li>
+            <li>✓ Copy Reconciliation Summary to clipboard</li>
+          </ul>
+        </div>
+        <div class="p-card pro">
+          <strong style="color:#6ee7b7;">DIFFSHEET PRO — LIFETIME LICENSE</strong>
+          <div class="p-price">$15 <span style="font-size:15px;font-weight:500;color:var(--muted);">one-time (vs $180/yr Diffchecker Pro)</span></div>
+          <ul class="p-list">
+            <li>✓ <strong>Unlimited rows</strong> (25,000+ row price lists, payroll &amp; ledgers)</li>
+            <li>✓ <strong>Color-Coded 4-Sheet Excel Report (<code>.xlsx</code>)</strong> — Summary, Modified, Added &amp; Removed</li>
+            <li>✓ <strong>Printable HTML / PDF Audit Report</strong> &amp; Changes-Only <code>.csv</code> / <code>.json</code></li>
+            <li>✓ <strong>Composite 2-Column Keys</strong> &amp; Numeric Rounding Tolerance (<code>±0.01</code>)</li>
+          </ul>
+          <div style="margin-top:16px;">
+            <a class="btn btn-primary checkout-link" href="https://danialama.gumroad.com/l/udikjx" target="_blank" rel="noopener" style="width:100%;">Unlock DiffSheet Pro ($15 once) ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>© 2026 DiffSheet by Daniyal Amangeldi (danialama) · 100% Offline Spreadsheet Reconciliation</span>
+      <span><a href="/privacy.html">Privacy Policy</a> · <a href="mailto:danialamangeldi28@gmail.com">Support</a></span>
+    </footer>
+  </div>
+
+  <!-- PRO MODAL -->
+  <div class="modal-bg hidden" id="proModal">
+    <div class="modal">
+      <div class="modal-top">
+        <strong>DiffSheet Pro — Lifetime License</strong>
+        <button type="button" class="close-x" id="closeProBtn">×</button>
+      </div>
+      <div id="proLocked">
+        <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:10px;">
+          <span style="font-size:28px;font-weight:900;color:#34d399;">$15</span>
+          <span style="color:var(--muted);font-size:12px;">one-time · vs $15/mo ($180/yr) Diffchecker Pro</span>
+        </div>
+        <ul class="p-list" style="margin-bottom:14px;">
+          <li>✓ Unlimited rows (removes 250-row Free cap)</li>
+          <li>✓ Styled 4-sheet Excel Reconciliation Workbook (<code>.xlsx</code>)</li>
+          <li>✓ Printable Audit HTML/PDF &amp; Changes-Only <code>.csv</code>/<code>.json</code></li>
+          <li>✓ Composite 2-Column Keys &amp; Numeric Tolerance (<code>±0.01</code>)</li>
+        </ul>
+        <a class="btn btn-primary checkout-link" href="https://danialama.gumroad.com/l/udikjx" target="_blank" rel="noopener" style="width:100%;padding:9px;">Get Lifetime Pro ($15 once) ↗</a>
+        <div class="key-row">
+          <input type="text" class="text-in" id="licKeyInput" placeholder="Paste Gumroad license key..." />
+          <button type="button" class="btn btn-primary" id="activateLicBtn">Activate</button>
+        </div>
+        <div class="msg" id="licMsg"></div>
+      </div>
+      <div id="proActive" class="hidden">
+        <p style="color:#34d399;font-weight:700;margin-bottom:6px;">✓ DiffSheet Pro Lifetime is active on this browser.</p>
+        <p style="color:var(--muted);font-size:12px;margin-bottom:14px;">Key: <code id="maskedKey"></code></p>
+        <button type="button" class="btn btn-sm" id="deactivateLicBtn">Remove License</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
